@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GFR 2017 - Contract Management Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for animations and hiding number input arrows */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        /* Hide arrows from number input */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="text-center mb-6">
+        <h1 class="text-4xl font-bold text-gray-800">Contract Management Quiz</h1>
+        <h2 class="text-xl text-gray-600" id="quiz-subtitle"></h2>
+    </div>
+
+    <div id="quiz-container" class="bg-white w-full max-w-3xl rounded-2xl shadow-lg p-6 md:p-8">
+        <!-- Quiz Header -->
+        <div id="quiz-header" class="mb-6">
+            <div class="flex flex-wrap justify-between items-center mb-4 gap-4">
+                <p id="score" class="text-lg font-semibold text-gray-700">Score: 0</p>
+                <div class="flex items-center gap-2">
+                     <label for="jump-input" class="text-sm font-medium text-gray-600">Jump to:</label>
+                     <input type="number" id="jump-input" class="w-16 p-2 border border-gray-300 rounded-md text-center">
+                     <button id="jump-btn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 text-sm font-semibold">Go</button>
+                </div>
+                <button id="reset-score-btn" class="px-4 py-2 bg-red-100 text-red-700 rounded-md hover:bg-red-200 text-sm font-semibold">Reset Score</button>
+            </div>
+             <div class="flex justify-between items-center mb-2 text-sm font-medium text-gray-600">
+                <p>Question <span id="question-number"></span> of <span id="total-questions"></span></p>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Question Area -->
+        <div id="question-area">
+            <h2 id="question-text" class="text-2xl font-semibold text-gray-800 mb-6 min-h-[100px]"></h2>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Options will be dynamically inserted here -->
+            </div>
+            <p id="feedback-message" class="text-center font-medium my-4 min-h-[24px]"></p>
+            <div id="navigation-buttons" class="flex justify-between items-center mt-6">
+                <button id="prev-btn" class="px-6 py-3 bg-gray-500 text-white rounded-lg font-semibold hover:bg-gray-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors">← Previous</button>
+                <div id="next-btn-container" class="hidden">
+                    <button id="next-btn" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition-colors">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Quiz Completed!</h2>
+            <p id="final-score" class="text-2xl text-gray-600 mb-8">Your final score is 0 out of 0.</p>
+            <button id="restart-btn" class="px-8 py-4 bg-indigo-600 text-white text-lg rounded-lg font-semibold hover:bg-indigo-700 transition-colors">Restart Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATA ---
+            // All questions, options, and answers extracted from the provided document.
+            const quizData = [
+                {
+                    question: "All contracts shall be made by an authority empowered to do so by or under the orders of the President in terms of",
+                    options: ["Article 299 (1)", "Article 299 (2)", "Article 301 (1)", "Article 301 (2)"],
+                    answer: "Article 299 (1)"
+                },
+                {
+                    question: "The various classes of contracts and assurances of property, which may be executed by different authorities, are specified in the Notifications issued from time to time by the",
+                    options: ["Ministry of Finance", "Ministry of Law", "Ministry of Industries", "Ministry of Trade & Commerce"],
+                    answer: "Ministry of Law"
+                },
+                {
+                    question: "The powers of various authorities, the conditions under which such powers should be exercised and the general procedure prescribed with regard to various classes of contracts and assurances of property are laid down in",
+                    options: ["Rule 107 of GFR 2017", "Rule 79 of R&P 1983", "Rule 52 of GAR 1990", "Rule 21 of the Delegation of Financial Powers Rules."],
+                    answer: "Rule 21 of the Delegation of Financial Powers Rules."
+                },
+                {
+                    question: "State whether true or false: The modifications in standard forms of contracts should be carried out only after obtaining legal advice.",
+                    options: ["True", "False"],
+                    answer: "False"
+                },
+                {
+                    question: "A Ministry or Department may, at its discretion, make purchases by issuing purchase orders containing basic terms and conditions of value up to",
+                    options: ["Rs. 200000/-", "Rs. 250000/-", "Rs. 300000/-", "Rs. 500000/-"],
+                    answer: "Rs. 250000/-"
+                },
+                {
+                    question: "Tender documents include the General Conditions of Contract (GCC), Special Conditions of Contract (SCC) and scope of work, the letter of acceptance will result in a binding contract in respect of Contracts, or Contracts for purchases valued between",
+                    options: ["Rs. 100000-500000", "Rs. 200000-1000000", "Rs. 100000-1000000", "Rs. 200000-1000000"],
+                    answer: "Rs. 100000-1000000"
+                },
+                {
+                    question: "A Contract document should be executed, with all necessary clauses to make it a self-contained Contract in respect of contracts for works with estimated value and purchase of",
+                    options: ["Rs. 1000000 or above", "Rs. 1500000 or above", "Rs. 2000000 or above", "Rs. 5000000 or above"],
+                    answer: "Rs. 1000000 or above"
+                },
+                {
+                    question: "Contract document should be invariably executed in cases of following except",
+                    options: ["turnkey works", "maintenance of equipment", "provision of services", "purchase of IT products"],
+                    answer: "purchase of IT products"
+                },
+                {
+                    question: "Contract document, where necessary, should be executed",
+                    options: ["within 21 days of the issue of letter of acceptance", "within 21 days of the opening of bid", "within 30 days of the issue of letter of acceptance", "within 30 days of the opening of bid"],
+                    answer: "within 21 days of the issue of letter of acceptance"
+                },
+                {
+                    question: "State whether true or false: Non-executing a contract by the Contractor or Supplier within the prescribed period would not constitute sufficient ground for annulment of the award and forfeiture of Earnest Money Deposit.",
+                    options: ["True", "False"],
+                    answer: "False"
+                },
+                {
+                    question: "Contract in which the price payable for supplies or services under the contract is determined on the basis of actual cost of production of the supplies or services concerned plus profit either at a fixed rate per unit or at a fixed percentage on the actual cost of production is called",
+                    options: ["Fixed Rate Contract", "Finished Rate Contract", "Cost Plus Contract", "Negotiated Contract"],
+                    answer: "Cost Plus Contract"
+                },
+                {
+                    question: "Price Variation Clause can be provided only in long-term contracts, where the delivery period extends",
+                    options: ["up-to 18 months", "up-to 36 months", "beyond 36 months", "beyond 18 months"],
+                    answer: "beyond 18 months"
+                },
+                {
+                    question: "The variations under Price Variation Clause are calculated by using indices published by Governments or",
+                    options: ["Chambers of Commerce", "Chambers of Trade", "Chambers of Industries", "All of the threes"],
+                    answer: "Chambers of Commerce"
+                },
+                {
+                    question: "No price adjustment under Price Variation Clause will be made in favour of the supplier where resultant increase is lower than",
+                    options: ["1%", "2%", "5%", "10%."],
+                    answer: "2%"
+                },
+                {
+                    question: "No price variation will be admissible beyond the original Scheduled Delivery Date for defaults on the part of the supplier. However, it may be allowed beyond the original Scheduled Delivery Date, by specific alteration of that date through an amendment to the contract in cases of Force Majeure or defaults by Government.",
+                    options: ["True", "False"],
+                    answer: "True"
+                },
+                {
+                    question: "Copies of all contracts and agreements for purchases, and of all rate and running contracts entered into by civil departments of the Government other than the departments like the DGS&D should be sent to the Audit Officer and/or the Accounts officer as the case may be when value of the contracts/agreements are of",
+                    options: ["Rs. 10 lakh and above", "Rs. 15 lakh and above", "Rs. 20 lakh and above", "Rs. 25 lakh and above"],
+                    answer: "Rs. 25 lakh and above"
+                },
+                {
+                    question: "Provision for recovery of liquidated damages applies when",
+                    options: ["Item/service received less than supply/work order", "Description of items are different than what required in supply order", "Items/services delivered beyond scheduled delivery date", "Items/service supplied or rendered are in damaged/inappropriate condition."],
+                    answer: "Items/services delivered beyond scheduled delivery date"
+                },
+                {
+                    question: "No claim for the payment from contractor shall be entertained after the lapse of",
+                    options: ["3 years of arising of the claim.", "5 years of arising of the claim", "7 years of arising of the claim", "10 years of arising of the claim"],
+                    answer: "3 years of arising of the claim."
+                },
+                {
+                    question: "Monthly review should be made of all bank guarantees or other instruments expiring",
+                    options: ["within 6 months", "after 6 months", "within 3 months", "after 3 months"],
+                    answer: "after 3 months"
+                }
+            ];
+
+            // --- STATE ---
+            let currentQuestionIndex = 0;
+            let score = 0;
+            // Store user answers to re-display them when navigating
+            const userAnswers = new Array(quizData.length).fill(null);
+
+            // --- DOM ELEMENTS ---
+            const quizSubtitle = document.getElementById('quiz-subtitle');
+            const questionNumberEl = document.getElementById('question-number');
+            const totalQuestionsEl = document.getElementById('total-questions');
+            const progressBar = document.getElementById('progress-bar');
+            const questionTextEl = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackMessageEl = document.getElementById('feedback-message');
+            const scoreEl = document.getElementById('score');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const nextBtnContainer = document.getElementById('next-btn-container');
+            const quizContainer = document.getElementById('quiz-container');
+            const resultScreen = document.getElementById('result-screen');
+            const finalScoreEl = document.getElementById('final-score');
+            const restartBtn = document.getElementById('restart-btn');
+            const resetScoreBtn = document.getElementById('reset-score-btn');
+            const jumpInput = document.getElementById('jump-input');
+            const jumpBtn = document.getElementById('jump-btn');
+            const quizHeader = document.getElementById('quiz-header');
+            const questionArea = document.getElementById('question-area');
+
+            // --- FUNCTIONS ---
+
+            /**
+             * Initializes the quiz or resets it to the starting state.
+             */
+            function startQuiz() {
+                currentQuestionIndex = 0;
+                score = 0;
+                userAnswers.fill(null);
+                updateScoreDisplay();
+                resultScreen.classList.add('hidden');
+                quizHeader.classList.remove('hidden');
+                questionArea.classList.remove('hidden');
+                loadQuestion(currentQuestionIndex);
+            }
+
+            /**
+             * Loads a question and its options onto the page.
+             * @param {number} index - The index of the question to load from quizData.
+             */
+            function loadQuestion(index) {
+                // Clear previous question's state
+                feedbackMessageEl.textContent = '';
+                nextBtnContainer.classList.add('hidden');
+                questionArea.classList.remove('fade-in');
+                void questionArea.offsetWidth; // Trigger reflow to restart animation
+                questionArea.classList.add('fade-in');
+
+                const questionData = quizData[index];
+                if (!questionData) return;
+
+                // Update question text and number
+                questionTextEl.textContent = questionData.question;
+                questionNumberEl.textContent = index + 1;
+
+                // Update options
+                optionsContainer.innerHTML = '';
+                questionData.options.forEach((option, i) => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.classList.add('w-full', 'p-4', 'border', 'border-gray-300', 'rounded-lg', 'text-left', 'transition-all', 'duration-200', 'hover:bg-gray-100', 'hover:shadow-md', 'hover:-translate-y-1');
+                    button.addEventListener('click', () => selectAnswer(option, button));
+                    optionsContainer.appendChild(button);
+                });
+
+                updateNavigationButtons();
+                updateProgressBar();
+                
+                // If the user has already answered this question, show the result
+                if(userAnswers[index] !== null) {
+                    showPreviousAnswer();
+                }
+            }
+            
+            /**
+             * Handles the logic when a user selects an answer.
+             * @param {string} selectedOption - The text of the option the user clicked.
+             * @param {HTMLElement} selectedButton - The button element the user clicked.
+             */
+            function selectAnswer(selectedOption, selectedButton) {
+                // Prevent re-answering
+                if (userAnswers[currentQuestionIndex] !== null) return;
+
+                const isCorrect = selectedOption === quizData[currentQuestionIndex].answer;
+                userAnswers[currentQuestionIndex] = { selected: selectedOption, isCorrect: isCorrect };
+
+                if (isCorrect) {
+                    score++;
+                    feedbackMessageEl.textContent = "Correct!";
+                    feedbackMessageEl.classList.remove('text-red-500');
+                    feedbackMessageEl.classList.add('text-green-600');
+                } else {
+                    const correctOptionLetter = String.fromCharCode(65 + quizData[currentQuestionIndex].options.indexOf(quizData[currentQuestionIndex].answer));
+                    feedbackMessageEl.textContent = `Wrong! The correct answer is ${correctOptionLetter}: ${quizData[currentQuestionIndex].answer}`;
+                    feedbackMessageEl.classList.remove('text-green-600');
+                    feedbackMessageEl.classList.add('text-red-500');
+                }
+
+                updateScoreDisplay();
+                highlightAnswers();
+                disableOptions();
+                nextBtnContainer.classList.remove('hidden');
+            }
+
+            /**
+             * Restores the visual state of a previously answered question.
+             */
+            function showPreviousAnswer() {
+                highlightAnswers();
+                disableOptions();
+                nextBtnContainer.classList.remove('hidden');
+                const { isCorrect, selected } = userAnswers[currentQuestionIndex];
+                 if (isCorrect) {
+                    feedbackMessageEl.textContent = "Correct!";
+                    feedbackMessageEl.classList.remove('text-red-500');
+                    feedbackMessageEl.classList.add('text-green-600');
+                } else {
+                    const correctOptionLetter = String.fromCharCode(65 + quizData[currentQuestionIndex].options.indexOf(quizData[currentQuestionIndex].answer));
+                    feedbackMessageEl.textContent = `Wrong! The correct answer is ${correctOptionLetter}: ${quizData[currentQuestionIndex].answer}`;
+                    feedbackMessageEl.classList.remove('text-green-600');
+                    feedbackMessageEl.classList.add('text-red-500');
+                }
+            }
+
+
+            /**
+             * Highlights correct and incorrect answers after a selection.
+             */
+            function highlightAnswers() {
+                const correctAnswer = quizData[currentQuestionIndex].answer;
+                const selectedAnswer = userAnswers[currentQuestionIndex]?.selected;
+
+                Array.from(optionsContainer.children).forEach(button => {
+                    const optionText = button.textContent;
+                    // Reset styles first
+                    button.classList.remove('bg-green-500', 'bg-red-500', 'text-white', 'border-green-500', 'border-red-500');
+                    button.classList.add('border-gray-300');
+
+                    if (optionText === correctAnswer) {
+                        button.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                    } else if (optionText === selectedAnswer) {
+                        button.classList.add('bg-red-500', 'text-white', 'border-red-500');
+                    }
+                });
+            }
+
+            /**
+             * Disables all option buttons to prevent changing an answer.
+             */
+            function disableOptions() {
+                Array.from(optionsContainer.children).forEach(button => {
+                    button.disabled = true;
+                    button.classList.remove('hover:bg-gray-100', 'hover:shadow-md', 'hover:-translate-y-1');
+                    button.classList.add('cursor-not-allowed');
+                });
+            }
+
+            /**
+             * Updates the enabled/disabled state of navigation buttons.
+             */
+            function updateNavigationButtons() {
+                prevBtn.disabled = currentQuestionIndex === 0;
+            }
+
+            /**
+             * Updates the score display on the page.
+             */
+            function updateScoreDisplay() {
+                scoreEl.textContent = `Score: ${score}`;
+            }
+
+            /**
+             * Updates the progress bar width based on the current question.
+             */
+            function updateProgressBar() {
+                const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
+                progressBar.style.width = `${progressPercentage}%`;
+            }
+
+            /**
+             * Displays the final result screen.
+             */
+            function showResults() {
+                quizHeader.classList.add('hidden');
+                questionArea.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                finalScoreEl.textContent = `Your final score is ${score} out of ${quizData.length}.`;
+            }
+            
+            /**
+             * Jumps to a specific question number.
+             */
+            function jumpToQuestion() {
+                const questionNum = parseInt(jumpInput.value);
+                if (questionNum >= 1 && questionNum <= quizData.length) {
+                    currentQuestionIndex = questionNum - 1;
+                    loadQuestion(currentQuestionIndex);
+                    jumpInput.value = ''; // Clear input after jump
+                } else {
+                    alert(`Please enter a number between 1 and ${quizData.length}.`);
+                }
+            }
+
+            // --- EVENT LISTENERS ---
+            prevBtn.addEventListener('click', () => {
+                if (currentQuestionIndex > 0) {
+                    currentQuestionIndex--;
+                    loadQuestion(currentQuestionIndex);
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentQuestionIndex < quizData.length - 1) {
+                    currentQuestionIndex++;
+                    loadQuestion(currentQuestionIndex);
+                } else {
+                    showResults();
+                }
+            });
+
+            restartBtn.addEventListener('click', startQuiz);
+            
+            resetScoreBtn.addEventListener('click', () => {
+                score = 0;
+                // Recalculate score based on stored answers
+                userAnswers.forEach(answer => {
+                    if (answer && answer.isCorrect) {
+                        // This part seems contradictory to just resetting.
+                        // Let's implement a simple score reset to 0.
+                    }
+                });
+                // Simple reset:
+                score = 0;
+                userAnswers.fill(null); // This will clear all answers and truly reset the quiz state
+                updateScoreDisplay();
+                loadQuestion(currentQuestionIndex); // Reload current question to clear answer highlights
+                alert('Score has been reset. All previous answers are cleared.');
+            });
+
+            jumpBtn.addEventListener('click', jumpToQuestion);
+            jumpInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    jumpToQuestion();
+                }
+            });
+
+
+            // --- INITIALIZATION ---
+            totalQuestionsEl.textContent = quizData.length;
+            quizSubtitle.textContent = `Complete ${quizData.length} Questions - Exam Preparation Tool`;
+            startQuiz();
+        });
+    </script>
+</body>
+</html>
